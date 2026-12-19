@@ -1,0 +1,2 @@
+# Bibliotecas com hash de integridade (SRI): os bytes nao podem mudar no checkout.
+js/vendor/** -text

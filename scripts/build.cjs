@@ -15,6 +15,7 @@ function walk(dir) {
   }
 }
 for (const dir of ['css', 'js', 'ASSETS']) walk(dir);
+for (const entry of fs.readdirSync(path.join(root, 'cases'))) if (entry.endsWith('.html')) files.push(`cases/${entry}`);
 files.push('index.html', '404.html', 'favicon.ico', 'CNAME');
 // No recursive delete: refuse stale/unexpected files instead of removing user data.
 fs.mkdirSync(output, { recursive: true });
@@ -43,7 +44,7 @@ for (const [name, original] of prepared) {
   const destination = path.join(output, name);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   const bytes = name.endsWith('.html')
-    ? Buffer.from(original.toString('utf8').replace(/((?:src|href)="(?:css|js)\/[^"?]+)(?:\?[^"\s]*)?"/g, `$1?v=${version}"`))
+    ? Buffer.from(original.toString('utf8').replace(/((?:src|href)="(?:\.\.\/)?(?:css|js)\/[^"?]+)(?:\?[^"\s]*)?"/g, `$1?v=${version}"`))
     : original;
   fs.writeFileSync(destination, bytes);
 }

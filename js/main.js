@@ -4,7 +4,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
   const hasGSAP = typeof window.gsap !== "undefined";
-  const CASES_READY = false; // troque para true quando as páginas /cases/<slug>.html existirem
+  // Serviços cujo portfólio já tem página em cases/<slug>.html. Os demais mostram "Cases em breve".
+  const READY_CASES = new Set(["landing-pages"]);
 
   const plugins = [window.DrawSVGPlugin, window.ScrollTrigger, window.ScrollToPlugin, window.SplitText].filter(Boolean);
   if (hasGSAP && plugins.length) window.gsap.registerPlugin(...plugins);
@@ -384,7 +385,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     const text = label?.textContent || "";
     let soonTimer = 0;
     const open = (card) => {
-      if (CASES_READY) { window.location.href = `cases/${card.dataset.case}.html`; return; }
+      if (READY_CASES.has(card.dataset.case)) {
+        const url = `cases/${card.dataset.case}.html`;
+        if (reduceMotion || document.querySelector(".page-transition")) { window.location.href = url; return; }
+        const curtain = document.createElement("div");
+        curtain.className = "page-transition";
+        curtain.setAttribute("aria-hidden", "true");
+        document.body.append(curtain);
+        window.setTimeout(() => { window.location.href = url; }, 480);
+        return;
+      }
       if (!label) return;
       label.textContent = "Cases em breve";
       document.querySelector("[data-case-status]").textContent = `Cases de ${card.querySelector("h3").textContent} em breve.`;
@@ -394,6 +404,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     cards.forEach((card) => {
       card.addEventListener("click", () => open(card));
     });
+    // Voltar pelo histórico restaura a página do cache: tira a cortina da transição.
+    window.addEventListener("pageshow", (event) => { if (event.persisted) document.querySelectorAll(".page-transition").forEach(node => node.remove()); });
     if (!tag || isTouch || !window.matchMedia("(hover: hover)").matches) return;
 
     let mx = -200, my = -200, x = -200, y = -200, active = false, frame = 0;

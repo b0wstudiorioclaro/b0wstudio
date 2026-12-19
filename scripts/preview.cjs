@@ -15,7 +15,7 @@ http.createServer((req, res) => {
   if (baseline) name = name.slice('/__baseline'.length);
   if (release) name = name.slice('/__release'.length);
   if (name === '/') name = '/index.html';
-  if (!/^\/(?:index\.html|404\.html|favicon\.ico|(?:css|js|ASSETS)\/[^\0]+)$/.test(name) || name.includes('..') || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404).end(); return; }
+  if (!/^\/(?:index\.html|404\.html|favicon\.ico|cases\/[a-z0-9-]+\.html|(?:css|js|ASSETS)\/[^\0]+)$/.test(name) || name.includes('..') || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404).end(); return; }
   const base = release ? path.join(root, 'dist') : baseline && !name.startsWith('/ASSETS/') ? path.join(root, '.audit/before') : root;
   const file = path.join(base, name);
   fs.stat(file, (err, stat) => {

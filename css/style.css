@@ -518,3 +518,7 @@ html.legal-scroll-locked,body.legal-modal-open{overflow:hidden;overscroll-behavi
   .footer-copyright{margin-top:1.25rem;padding-top:1.25rem;font-size:.8125rem;text-wrap:balance}
 }
 
+
+/* Transição para as páginas de portfólio (cases/*.html) */
+.page-transition{position:fixed;z-index:40000;inset:0;background:#090909;clip-path:inset(100% 0 0 0);animation:page-transition-in .48s cubic-bezier(.76,0,.24,1) forwards;pointer-events:all}
+@keyframes page-transition-in{to{clip-path:inset(0 0 0 0)}}
