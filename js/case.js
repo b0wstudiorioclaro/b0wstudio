@@ -44,18 +44,50 @@ document.addEventListener("DOMContentLoaded", () => {
       if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
         entry.target.classList.add("is-in");
         observer.unobserve(entry.target);
-      } else entry.target.classList.add("will-reveal");
-    }), { rootMargin: "0px 0px -6% 0px" });
-    $$("[data-reveal]").forEach(element => observer.observe(element));
+      } else entry.target.classList.add(entry.target.hasAttribute("data-text") ? "will-text" : "will-reveal");
+    }), { rootMargin: "0px 0px -8% 0px" });
+    $$("[data-text]").forEach(splitText);
+    $$("[data-reveal],[data-text]").forEach(element => observer.observe(element));
+  }
+
+  // Separa o texto em palavras animáveis. As unidas por espaço fixo (&nbsp;) continuam
+  // no mesmo grupo, para nunca sobrar uma palavra sozinha na última linha.
+  function splitText(element) {
+    const span = (name, ...children) => { const node = document.createElement("span"); node.className = name; node.append(...children); return node; };
+    const words = [];
+    const groups = element.textContent.trim().split(/[ \n\t]+/).map(group => span("t-group", ...group.split("\u00a0").flatMap((text, index) => {
+      const inner = span("t-inner", text);
+      words.push(inner);
+      return index ? ["\u00a0", span("t-word", inner)] : [span("t-word", inner)];
+    })));
+    element.replaceChildren(...groups.flatMap((group, index) => index ? [" ", group] : [group]));
+    if (!element.matches("p")) { words.forEach((word, index) => word.style.setProperty("--i", index)); return; }
+    const tops = words.map(word => word.getBoundingClientRect().top);
+    const lines = [...new Set(tops)];
+    words.forEach((word, index) => word.style.setProperty("--i", lines.indexOf(tops[index])));
   }
 
   // Fecha cada notebook enquanto o palco está abaixo da tela e abre quando ele sobe; o CSS anima.
+  // O vídeo do site só baixa perto da tela, recomeça a cada abertura e pausa fora dela.
   function initLaptop() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      entry.target.classList.toggle("is-closed", !entry.isIntersecting && entry.boundingClientRect.top > 0);
+      const stage = entry.target, video = $("video", stage);
+      const closed = !entry.isIntersecting && entry.boundingClientRect.top > 0;
+      const opening = stage.classList.contains("is-closed") && !closed;
+      stage.classList.toggle("is-closed", closed);
+      if (!video || navigator.connection?.saveData) return;
+      if (!entry.isIntersecting) { video.pause(); return; }
+      if (opening && video.currentTime) video.currentTime = 0;
+      video.play().catch(() => { /* sem permissão para tocar: fica a capa */ });
     }), { rootMargin: "0px 0px -50% 0px" });
-    $$(".stage").forEach(stage => observer.observe(stage));
+    const nearby = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      nearby.unobserve(entry.target);
+      const video = $("video", entry.target);
+      if (video && !navigator.connection?.saveData) video.preload = "auto";
+    }), { rootMargin: "100% 0px" });
+    $$(".stage").forEach(stage => { observer.observe(stage); nearby.observe(stage); });
   }
 
   // O encerramento já tem botão de WhatsApp: o flutuante sai de cena ali.

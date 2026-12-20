@@ -23,6 +23,7 @@ test('HTML dependencies, accessible references, pinned vendors and CSP bootstrap
     }
     assert.doesNotMatch(html, /script-src[^;]*(?:unsafe-inline|unsafe-eval)/);
     assert.match(html, /worker-src 'self'/);
+    if (html.includes('<video')) assert.match(html, /media-src 'self'/, `${name}: CSP blocks video`);
   }
   for (const vendor of require('../scripts/vendor-manifest.json')) {
     const integrity = `sha384-${createHash('sha384').update(fs.readFileSync(path.join(root, vendor.file))).digest('base64')}`;
