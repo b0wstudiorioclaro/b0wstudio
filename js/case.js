@@ -37,34 +37,33 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("resize", observe);
   }
 
-  // Cada bloco entra uma única vez; o que já está na tela nunca é escondido.
+  // Cada bloco entra quando já está numa altura confortável de leitura e se prepara de novo
+  // só depois de sair por completo por baixo da tela: voltou, o efeito repete.
   function initReveals() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
-        entry.target.classList.add("is-in");
-        observer.unobserve(entry.target);
-      } else entry.target.classList.add(entry.target.hasAttribute("data-text") ? "will-text" : "will-reveal");
-    }), { rootMargin: "0px 0px -8% 0px" });
+    const enter = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) entry.target.classList.add("is-in");
+      else if (!entry.target.classList.contains("is-in")) hide(entry.target);
+    }), { rootMargin: "0px 0px -20% 0px" });
+    const leave = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting && entry.boundingClientRect.top >= innerHeight) { entry.target.classList.remove("is-in"); hide(entry.target); }
+    }));
+    const hide = element => element.classList.add(element.hasAttribute("data-text") ? "will-text" : "will-reveal");
     $$("[data-text]").forEach(splitText);
-    $$("[data-reveal],[data-text]").forEach(element => observer.observe(element));
+    $$("[data-reveal],[data-text]").forEach(element => { enter.observe(element); leave.observe(element); });
   }
 
-  // Separa o texto em palavras animáveis. As unidas por espaço fixo (&nbsp;) continuam
-  // no mesmo grupo, para nunca sobrar uma palavra sozinha na última linha.
+  // Separa títulos em letras e parágrafos em palavras. As palavras unidas por espaço fixo (&nbsp;)
+  // continuam no mesmo grupo, para nunca sobrar uma sozinha na última linha.
   function splitText(element) {
     const span = (name, ...children) => { const node = document.createElement("span"); node.className = name; node.append(...children); return node; };
-    const words = [];
-    const groups = element.textContent.trim().split(/[ \n\t]+/).map(group => span("t-group", ...group.split("\u00a0").flatMap((text, index) => {
-      const inner = span("t-inner", text);
-      words.push(inner);
-      return index ? ["\u00a0", span("t-word", inner)] : [span("t-word", inner)];
-    })));
+    const text = element.textContent.trim(), byLetter = !element.matches("p");
+    let order = 0;
+    const inner = part => { const node = span("t-inner", part); node.style.setProperty("--i", order++); return node; };
+    const word = part => span("t-word", ...(byLetter ? [...part] : [part]).map(inner));
+    const groups = text.split(/[ \n\t]+/).map(group => span("t-group", ...group.split("\u00a0").flatMap((part, index) => index ? ["\u00a0", word(part)] : [word(part)])));
+    if (byLetter) element.setAttribute("aria-label", text.replace(/\s+/g, " "));
     element.replaceChildren(...groups.flatMap((group, index) => index ? [" ", group] : [group]));
-    if (!element.matches("p")) { words.forEach((word, index) => word.style.setProperty("--i", index)); return; }
-    const tops = words.map(word => word.getBoundingClientRect().top);
-    const lines = [...new Set(tops)];
-    words.forEach((word, index) => word.style.setProperty("--i", lines.indexOf(tops[index])));
   }
 
   // Fecha cada notebook enquanto o palco está abaixo da tela e abre quando ele sobe; o CSS anima.
