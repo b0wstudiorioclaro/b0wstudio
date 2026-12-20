@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!window.IntersectionObserver) return;
   initNavbar();
   initReveals();
+  initLaptop();
   initFloatingWhatsApp();
 
   // A cor da navbar segue a área sob ela; a mais interna (última no HTML) vence.
@@ -46,6 +47,15 @@ document.addEventListener("DOMContentLoaded", () => {
       } else entry.target.classList.add("will-reveal");
     }), { rootMargin: "0px 0px -6% 0px" });
     $$("[data-reveal]").forEach(element => observer.observe(element));
+  }
+
+  // Fecha cada notebook enquanto o palco está abaixo da tela e abre quando ele sobe; o CSS anima.
+  function initLaptop() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      entry.target.classList.toggle("is-closed", !entry.isIntersecting && entry.boundingClientRect.top > 0);
+    }), { rootMargin: "0px 0px -50% 0px" });
+    $$(".stage").forEach(stage => observer.observe(stage));
   }
 
   // O encerramento já tem botão de WhatsApp: o flutuante sai de cena ali.
